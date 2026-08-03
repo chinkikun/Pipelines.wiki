@@ -602,6 +602,73 @@ qiime emperor plot \
 
 # 9. Longitudinal microbiome analysis（縱向微生物相分析）
 
+## 9.1 建立longitudinal analysis的feature table
+
+```
+qiime taxa collapse \
+  --i-table filtered-table-4.qza \
+  --i-taxonomy taxonomy.qza \
+  --p-level 6 \
+  --o-collapsed-table genus-table.qza
+```
+[View genus-table.qza](https://view.qiime2.org/?src=https%3A%2F%2Fdocs.qiime2.org%2Fjupyterbooks%2Fcancer-microbiome-intervention-tutorial%2Fdata%2F030-tutorial-downstream%2F080-longitudinal%2Fgenus-table.qza)
+
+## 9.2 篩選資料，使每個屬的豐度在至少10%的樣本中至少達到1%
+
+```
+qiime feature-table filter-features-conditionally \
+  --i-table genus-table.qza \
+  --p-prevalence 0.1 \
+  --p-abundance 0.01 \
+  --o-filtered-table filtered-genus-table.qza
+```
+[View filtered-genus-table.qza](https://view.qiime2.org/?src=https%3A%2F%2Fdocs.qiime2.org%2Fjupyterbooks%2Fcancer-microbiome-intervention-tutorial%2Fdata%2F030-tutorial-downstream%2F080-longitudinal%2Ffiltered-genus-table.qza)
+
+## 9.3 將特徵表中的計數轉換為相對頻率
+
+```
+qiime feature-table relative-frequency \
+  --i-table filtered-genus-table.qza \
+  --o-relative-frequency-table genus-rf-table.qza
+```
+
+## 9.4 產生波動率圖
+基於造血幹細胞移植週數製圖
+
+```
+qiime longitudinal volatility \
+  --i-table genus-rf-table.qza \
+  --p-state-column week-relative-to-hct \
+  --m-metadata-file sample-metadata.tsv uu-umap.qza diversity-core-metrics-phylogenetic/faith_pd_vector.qza diversity-core-metrics-phylogenetic/evenness_vector.qza diversity-core-metrics-phylogenetic/shannon_vector.qza \
+  --p-individual-id-column PatientID \
+  --p-default-group-column autoFmtGroup \
+  --o-visualization volatility-plot-1.qzv
+```
+[View volatility-plot-1.qzv](https://view.qiime2.org/?src=https%3A%2F%2Fdocs.qiime2.org%2Fjupyterbooks%2Fcancer-microbiome-intervention-tutorial%2Fdata%2F030-tutorial-downstream%2F080-longitudinal%2Fvolatility-plot-1.qzv)
+
+## 9.5 特徵波動性
+利用supervised regression，識別和造血幹細胞移植週數最相關的特徵
+
+```
+qiime longitudinal feature-volatility \
+  --i-table filtered-genus-table.qza \
+  --m-metadata-file sample-metadata.tsv uu-umap.qza diversity-core-metrics-phylogenetic/faith_pd_vector.qza diversity-core-metrics-phylogenetic/evenness_vector.qza diversity-core-metrics-phylogenetic/shannon_vector.qza \
+  --p-state-column week-relative-to-hct \
+  --p-individual-id-column PatientID \
+  --output-dir longitudinal-feature-volatility
+```
+輸出結果位於longitudinal-feature-volatility資料夾中。
+
+[View filtered_table.qza](https://view.qiime2.org/?src=https%3A%2F%2Fdocs.qiime2.org%2Fjupyterbooks%2Fcancer-microbiome-intervention-tutorial%2Fdata%2F030-tutorial-downstream%2F080-longitudinal%2Flongitudinal-feature-volatility%2Ffiltered_table.qza)
+
+[View feature_importance.qza](https://view.qiime2.org/?src=https%3A%2F%2Fdocs.qiime2.org%2Fjupyterbooks%2Fcancer-microbiome-intervention-tutorial%2Fdata%2F030-tutorial-downstream%2F080-longitudinal%2Flongitudinal-feature-volatility%2Ffeature_importance.qza)
+
+[View volatility_plot.qzv](https://view.qiime2.org/?src=https%3A%2F%2Fdocs.qiime2.org%2Fjupyterbooks%2Fcancer-microbiome-intervention-tutorial%2Fdata%2F030-tutorial-downstream%2F080-longitudinal%2Flongitudinal-feature-volatility%2Fvolatility_plot.qzv)
+
+[View accuracy_results.qzv](https://view.qiime2.org/?src=https%3A%2F%2Fdocs.qiime2.org%2Fjupyterbooks%2Fcancer-microbiome-intervention-tutorial%2Fdata%2F030-tutorial-downstream%2F080-longitudinal%2Flongitudinal-feature-volatility%2Faccuracy_results.qzv)
+
+[View sample_estimator.qza](https://view.qiime2.org/?src=https%3A%2F%2Fdocs.qiime2.org%2Fjupyterbooks%2Fcancer-microbiome-intervention-tutorial%2Fdata%2F030-tutorial-downstream%2F080-longitudinal%2Flongitudinal-feature-volatility%2Fsample_estimator.qza)
+
 
 ---
 
