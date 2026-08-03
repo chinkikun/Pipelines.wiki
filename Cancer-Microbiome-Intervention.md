@@ -423,6 +423,7 @@ qiime phylogeny align-to-tree-mafft-fasttree \
   --output-dir phylogeny-align-to-tree-mafft-fasttree
 ```
 結果在phylogeny-align-to-tree-mafft-fasttree資料夾內。
+
 [View alignment.qza](https://view.qiime2.org/?src=https%3A%2F%2Fdocs.qiime2.org%2Fjupyterbooks%2Fcancer-microbiome-intervention-tutorial%2Fdata%2F030-tutorial-downstream%2F030-phylogeny%2Fphylogeny-align-to-tree-mafft-fasttree%2Falignment.qza)
 
 [View masked_alignment.qza](https://view.qiime2.org/?src=https%3A%2F%2Fdocs.qiime2.org%2Fjupyterbooks%2Fcancer-microbiome-intervention-tutorial%2Fdata%2F030-tutorial-downstream%2F030-phylogeny%2Fphylogeny-align-to-tree-mafft-fasttree%2Fmasked_alignment.qza)
@@ -485,6 +486,7 @@ qiime diversity core-metrics-phylogenetic \
   --output-dir diversity-core-metrics-phylogenetic
 ```
 結果在diversity-core-metrics-phylogenetic資料夾內。
+
 [View rarefied_table.qza](https://view.qiime2.org/?src=https%3A%2F%2Fdocs.qiime2.org%2Fjupyterbooks%2Fcancer-microbiome-intervention-tutorial%2Fdata%2F030-tutorial-downstream%2F050-core-metrics%2Fdiversity-core-metrics-phylogenetic%2Frarefied_table.qza)
 
 [View faith_pd_vector.qza](https://view.qiime2.org/?src=https%3A%2F%2Fdocs.qiime2.org%2Fjupyterbooks%2Fcancer-microbiome-intervention-tutorial%2Fdata%2F030-tutorial-downstream%2F050-core-metrics%2Fdiversity-core-metrics-phylogenetic%2Ffaith_pd_vector.qza)
