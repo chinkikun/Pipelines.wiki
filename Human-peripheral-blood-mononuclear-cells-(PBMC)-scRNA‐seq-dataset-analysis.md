@@ -7,7 +7,7 @@ cd Raw
 wget https://cf.10xgenomics.com/samples/cell-exp/1.0.0/pbmc3k/pbmc3k_fastqs.tar
 wget https://cf.10xgenomics.com/supp/cell-exp/refdata-gex-GRCh38-2024-A.tar.gz
 
-tar -xzvf pbmc3k_fastqs.tar
+tar -xvf pbmc3k_fastqs.tar
 tar -xzvf refdata-gex-GRCh38-2024-A.tar.gz
 ```
 
