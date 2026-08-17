@@ -1,1 +1,1 @@
-Welcome to the QIIME_2_Pipeline wiki!
+Welcome to the Pipelines wiki!
