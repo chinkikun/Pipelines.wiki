@@ -5,11 +5,14 @@ mkdir Raw
 cd Raw
 
 wget https://cf.10xgenomics.com/samples/cell-exp/1.0.0/pbmc3k/pbmc3k_fastqs.tar
-
 wget https://cf.10xgenomics.com/supp/cell-exp/refdata-gex-GRCh38-2024-A.tar.gz
+
+tar -xzvf pbmc3k_fastqs.tar
+tar -xzvf refdata-gex-GRCh38-2024-A.tar.gz
 ```
 
 pbmc3k_fastqs.tar為scRNA‐seq FASTQ檔，來源：[3k PBMCs from a Healthy Donor](https://www.10xgenomics.com/datasets/3-k-pbm-cs-from-a-healthy-donor-1-standard-1-0-0)
+
 refdata-gex-GRCh38-2024-A.tar.gz為Human reference (GRCh38/Ensembl/10x) dataset，由10x Genomics提供
 
 
