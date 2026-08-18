@@ -82,18 +82,26 @@ Seurat v5是用來分析single-cell RNA-seq data的R package
 
 ## 3.1 安裝
 
-在R內
+僅支援R 4.0或以上的版本。若沒問題，在R內執行：
 
 ```
 install.packages('Seurat')
 ```
 
-*如果R版本太舊會安裝失敗，若失敗，請先做：
+若R版本太舊，請先做：
 
 ```
 sudo apt update
 sudo apt-get install r-base-dev
 ```
+
+若出現`fatal error`錯誤，則在R外執行：
+
+```
+sudo apt install libcurl4-openssl-dev
+sudo apt install libssl-dev
+```
+
 
 ## 3.2 
 
