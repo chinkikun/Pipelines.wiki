@@ -13,9 +13,7 @@ tar -xzvf refdata-gex-GRCh38-2024-A.tar.gz
 
 pbmc_1k_v3_fastqs.tar為scRNA‐seq FASTQ檔，來源：[1k PBMCs from a Healthy Donor (v3 chemistry)](https://www.10xgenomics.com/datasets/1-k-pbm-cs-from-a-healthy-donor-v-3-chemistry-3-standard-3-0-0)。
 
-refdata-gex-GRCh38-2024-A.tar.gz為Human reference (GRCh38/Ensembl/10x) dataset，由10x Genomics提供。
-
-其他Reference可於此處下載[https://www.10xgenomics.com/support/software/cell-ranger/downloads](https://www.10xgenomics.com/support/software/cell-ranger/downloads)
+refdata-gex-GRCh38-2024-A.tar.gz為Human reference (GRCh38/Ensembl/10x) dataset，由10x Genomics提供。其他Reference可於此處下載[https://www.10xgenomics.com/support/software/cell-ranger/downloads](https://www.10xgenomics.com/support/software/cell-ranger/downloads)。
 
 解壓縮後共22.4 GB
 
@@ -88,6 +86,13 @@ Seurat v5是用來分析single-cell RNA-seq data的R package
 
 ```
 install.packages('Seurat')
+```
+
+*如果R版本太舊會安裝失敗，若失敗，請先做：
+
+```
+sudo apt update
+sudo apt-get install r-base-dev
 ```
 
 ## 3.2 
