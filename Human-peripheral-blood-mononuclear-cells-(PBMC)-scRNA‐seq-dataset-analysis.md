@@ -45,7 +45,7 @@ tar -xzvf cellranger-x.y.z.tar.gz
 
 --fastqs為放FASTQ檔案的資料夾位置。
 
---sample為樣本名稱。程式會取命名為[SampleName]_S1_L00[LaneNumber]_[ReadType]_001.fastq.gz的檔案做計算。
+--sample為樣本名稱。程式會取命名為[SampleName]\_S1_L00[LaneNumber]\_[ReadType]_001.fastq.gz的檔案做計算。
 
 --transcriptome為reference資料夾的路徑。
 
