@@ -15,6 +15,8 @@ pbmc_1k_v3_fastqs.tar為scRNA‐seq FASTQ檔，來源：[1k PBMCs from a Healthy
 
 refdata-gex-GRCh38-2024-A.tar.gz為Human reference (GRCh38/Ensembl/10x) dataset，由10x Genomics提供。
 
+其他Reference可於此處下載[https://www.10xgenomics.com/support/software/cell-ranger/downloads](https://www.10xgenomics.com/support/software/cell-ranger/downloads)
+
 解壓縮後共22.4 GB
 
 
@@ -97,6 +99,9 @@ install.packages('Seurat')
 參考資料：
 Cell Ranger官網教學：
 [Running Cell Ranger count](https://www.10xgenomics.com/support/software/cell-ranger/latest/tutorials/cr-tutorial-ct?utm_source=chatgpt.com)
+
 *版本有更新，所以參數需修正。
+
+
 Seurat v5官網教學：
 [Seurat - Guided Clustering Tutorial](https://satijalab.org/seurat/articles/pbmc3k_tutorial)
