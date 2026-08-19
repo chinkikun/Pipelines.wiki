@@ -31,14 +31,16 @@ tar -xzvf cellranger-x.y.z.tar.gz
 ```
 
 
-## 2.2 執行count功能
+## 2.2 執行count功能解析檔案
 
 ```
 ./cellranger-10.1.0/cellranger count --id=run_count_1kpbmcs \
    --create-bam true \
    --fastqs=Raw/pbmc_1k_v3_fastqs \
    --sample=pbmc_1k_v3 \
-   --transcriptome=Raw/refdata-gex-GRCh38-2024-A
+   --transcriptome=Raw/refdata-gex-GRCh38-2024-A \
+   --localmem 10 \
+   --localcores 16
 ```
 
 --id後面為自訂名稱。cellranger count會建立此名稱的資料夾放結果。
@@ -49,32 +51,13 @@ tar -xzvf cellranger-x.y.z.tar.gz
 
 --transcriptome為reference資料夾的路徑。
 
-此步驟耗時。
+--localmem為限制job能用的RAM量。Dataset大到超出電腦負荷時用，單位為GB。若不使用此參數，當需求高於電腦設備時，會卡住跑不下去。
 
-輸出結果位於run_count_1kpbmcs/outs資料夾：
+--localcores為job能用的core量。
 
-analysis
+此步驟耗時68m53.980s。
 
-cloupe.cloupe
-
-filtered_feature_bc_matrix
-
-filtered_feature_bc_matrix.h5
-
-metrics_summary.csv
-
-molecule_info.h5
-
-possorted_genome_bam.bam
-
-possorted_genome_bam.bam.bai
-
-raw_feature_bc_matrix
-
-raw_feature_bc_matrix.h5
-
-web_summary.html
-
+輸出結果位於run_count_1kpbmcs/outs資料夾，細節可看web_summary.html。
 
 # 3. 使用Seurat v5分析Cell Ranger的輸出檔
 
@@ -103,10 +86,33 @@ sudo apt install libssl-dev
 ```
 
 
-## 3.2 
+## 3.2 建立分析環境，導入數據
 
+進入run_count_1kpbmcs/outs資料夾，叫出R，引入要用的packages:
 
+```
+library(dplyr)
+library(Seurat)
+library(patchwork)
+library(ggplot2)
+```
 
+取Cell Ranger的輸出檔，放入pbmc.data內。
+接著篩選資料，在少於3個細胞中出現的feature（基因），以及基因數少於200的細胞將被排除，其餘資料放入pbmc。
+
+```
+pbmc.data <- Read10X(data.dir = "filtered_feature_bc_matrix")
+
+pbmc <- CreateSeuratObject(counts = pbmc.data, project = "pbmc3k", min.cells = 3, min.features = 200)
+pbmc
+```
+
+## 3.3 
+
+pbmc[["percent.mt"]] <- PercentageFeatureSet(pbmc, pattern = "^MT-")
+VlnPlot(pbmc, features = c("nFeature_RNA", "nCount_RNA", "percent.mt"), ncol = 3)
+
+<img width="887" height="822" alt="image" src="https://github.com/user-attachments/assets/50496eb9-b66d-4c0c-befe-68cc394ff68e" />
 
 ***
 參考資料：
