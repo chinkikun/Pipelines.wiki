@@ -193,6 +193,45 @@ ncol(pbmc)
 length(VariableFeatures(pbmc))
 ```
 
+檢視第1到第5個主成分中，前5個正與負相關的基因：
+
+```
+print(pbmc[["pca"]], dims = 1:5, nfeatures = 5)
+```
+
+檢視第1及第2個主成分的基因貢獻度絕對值：
+
+```
+VizDimLoadings(pbmc, dims = 1:2, reduction = "pca")
+```
+*補參數balanced = TRUE就可以看正負值。
+
+將所有細胞繪製在 PCA 二維散點圖：
+
+```
+DimPlot(pbmc, reduction = "pca") + NoLegend()
+```
+
+<img width="1032" height="891" alt="image" src="https://github.com/user-attachments/assets/2c73aa19-c06a-4c02-ad2f-2002ae3a75ec" />
+
+檢視第1個主成分的Heatmap：
+
+```
+DimHeatmap(pbmc, dims = 1, balanced = TRUE)
+```
+*細胞數量多時，可用cells = 500限制只看前500顆細胞。
+
+*dims = 1可改成dims = 1:15看第1到第15個主成分。
+
+檢視每個PCA的變異數百分比，確認資料主要被壓縮在前幾個PCA：
+
+```
+ElbowPlot(pbmc)
+```
+
+
+## 3.7 將細胞分類
+
 
 ***
 參考資料：
