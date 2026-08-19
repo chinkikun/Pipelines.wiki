@@ -141,6 +141,13 @@ pbmc <- subset(pbmc, subset = nFeature_RNA > 200 & nFeature_RNA < 2500 & percent
 ```
 nFeature_RNA < 2500是為了過濾掉雙細胞或多細胞資料。
 
+原細胞數：1195。
+
+篩除基因數> 200細胞時，細胞數：1195。
+
+篩除RNA 分子數量< 2500細胞時，細胞數：167。
+
+篩除粒線體比例少於5%細胞時，細胞數：156。
 
 ## 3.4 Normalization
 
