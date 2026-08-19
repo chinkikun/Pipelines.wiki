@@ -107,12 +107,92 @@ pbmc <- CreateSeuratObject(counts = pbmc.data, project = "pbmc3k", min.cells = 3
 pbmc
 ```
 
-## 3.3 
+## 3.3 QC
 
+判斷[MT-]開頭的基因來源為粒線體，將其歸在[percent.mt]內，再畫圖檢視細胞內序列資料。
+
+```
 pbmc[["percent.mt"]] <- PercentageFeatureSet(pbmc, pattern = "^MT-")
+
 VlnPlot(pbmc, features = c("nFeature_RNA", "nCount_RNA", "percent.mt"), ncol = 3)
+```
 
 <img width="887" height="822" alt="image" src="https://github.com/user-attachments/assets/50496eb9-b66d-4c0c-befe-68cc394ff68e" />
+
+nFeature_RNA：每個細胞的獨特基因數量。
+
+nCount_RNA：每個細胞的UMI count。在PCR前，每一條RNA分子都會被隨機接上一段UMI序列，所以有同UMI序列的reads都屬於同一個UMI。
+
+percent.mt：每個細胞內粒線體基因的reads百分比。
+
+Identity：專案名，x軸位置不同單純只是為了將資料攤開顯示。
+
+判斷同細胞內兩數值資料分佈：
+
+```
+plot1 <- FeatureScatter(pbmc, feature1 = "nCount_RNA", feature2 = "percent.mt")
+plot2 <- FeatureScatter(pbmc, feature1 = "nCount_RNA", feature2 = "nFeature_RNA")
+plot1 + plot2
+```
+篩選資料，只留下基因數> 200，RNA 分子數量< 2500，粒線體比例少於5%的細胞。
+
+```
+pbmc <- subset(pbmc, subset = nFeature_RNA > 200 & nFeature_RNA < 2500 & percent.mt < 5)
+```
+nFeature_RNA < 2500是為了過濾掉雙細胞或多細胞資料。
+
+
+## 3.4 Normalization
+
+用LogNormalize做Normalization：（每個細胞的feature表現量/總表現量）*scale factor(預設為10,000）。
+
+```
+pbmc <- NormalizeData(pbmc, normalization.method = "LogNormalize", scale.factor = 10000)
+```
+*此方法假設每個細胞最初包含相同數量的RNA分子。
+
+
+## 3.5 辨識高變異性特徵
+
+找出在某些細胞中高表達，但在其他細胞中低表達的基因：
+
+```
+pbmc <- FindVariableFeatures(pbmc, selection.method = "vst", nfeatures = 2000)
+
+top10 <- head(VariableFeatures(pbmc), 10)
+
+plot1 <- VariableFeaturePlot(pbmc)
+plot2 <- LabelPoints(plot = plot1, points = top10, repel = TRUE)
+plot2
+```
+
+<img width="1032" height="891" alt="image" src="https://github.com/user-attachments/assets/e295666c-89cc-47bd-90af-ddf194fd641c" />
+
+以均值-方差關係檢視資料，挑出前2000筆差異最大的基因，並挑出前10個做lable。
+
+
+## 3.6 重調數據尺規，再做線性降維(PCA)
+
+使基因表現量在細胞間的平均值為0，在細胞間的變異數為1。
+
+```
+all.genes <- rownames(pbmc)
+pbmc <- ScaleData(pbmc, features = all.genes)
+pbmc <- RunPCA(pbmc, features = VariableFeatures(object = pbmc), npcs = 20)
+```
+
+由於QC篩選掉過多細胞，導致只剩下27顆細胞的資料，而PCA要求要50顆細胞以上的資料，所以用npcs = 20縮小限制。
+
+可用以下指令確認資料資訊：
+
+```
+# 1. 檢查目前剩餘的細胞數量
+ncol(pbmc)
+
+# 2. 檢查高變異基因的數量
+length(VariableFeatures(pbmc))
+```
+
 
 ***
 參考資料：
