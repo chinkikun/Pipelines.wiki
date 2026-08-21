@@ -54,10 +54,15 @@ tar -xzvf cellranger-x.y.z.tar.gz
 
 --localcores為job能用的core量。
 
-此步驟耗時68m53.980s。
+此步驟耗時344m24.535s。
 
 輸出結果位於pbmc4k/outs資料夾，細節可看web_summary.html。
 
+***
+
+另外，在Nano4上操作[Human PBMC from a Healthy Donor, 10k cells - multi (v2)](https://www.10xgenomics.com/datasets/human-pbmc-from-a-healthy-donor-10-k-cells-multi-v-2-2-standard-5-0-0) dataset，此資料含約10k顆細胞，比pbmc4k的4k顆細胞還要多，在使用--localmem 490 --localcores 62的情況下，僅需約半小時可跑完。
+
+***
 
 # 3. 使用Seurat v5分析Cell Ranger的輸出檔
 
@@ -271,8 +276,7 @@ wget https://s3-us-west-2.amazonaws.com/10x.files/samples/cell-vdj/5.0.0/sc5p_v2
 
 tar -xvf sc5p_v2_hs_PBMC_10k_multi_5gex_5fb_b_t_fastqs.tar
 ```
-sc5p_v2_hs_PBMC_10k_multi_5gex_5fb_b_t_fastqs.tar為scRNA‐seq FASTQ檔，來源：[Human PBMC from a Healthy Donor, 10k cells - multi (v2)](https://www.10xgenomics.com/datasets/human-pbmc-from-a-healthy-donor-10-k-cells-multi-v-2-2-standard-5-0-0)。
-*此資料含約10k顆細胞，比1+2的4k顆細胞還要多
+
 
 ```
 mkdir Raw
