@@ -64,9 +64,11 @@ tar -xzvf cellranger-x.y.z.tar.gz
 
 ***
 
+
 # 3. 使用Seurat v5分析Cell Ranger的輸出檔
 
 Seurat v5是用來分析single-cell RNA-seq data的R package
+
 
 ## 3.1 安裝
 
@@ -93,7 +95,9 @@ sudo apt install libssl-dev
 
 ## 3.2 建立分析環境，導入數據
 
-進入run_count_1kpbmcs/outs資料夾，叫出R，引入要用的packages:
+*由此步驟開始，取用的範例是Human PBMC from a Healthy Donor, 10k cells - multi (v2) dataset。
+
+進入sc5p10k/outs資料夾，叫出R，引入要用的packages:
 
 ```
 library(dplyr)
@@ -108,9 +112,18 @@ library(ggplot2)
 ```
 pbmc.data <- Read10X(data.dir = "filtered_feature_bc_matrix")
 
-pbmc <- CreateSeuratObject(counts = pbmc.data, project = "pbmc3k", min.cells = 3, min.features = 200)
+pbmc <- CreateSeuratObject(counts = pbmc.data, project = "sc5p10k", min.cells = 3, min.features = 200)
 pbmc
 ```
+
+結果為：
+
+```
+An object of class Seurat 
+24172 features across 10608 samples within 1 assay 
+Active assay: RNA (24172 features, 0 variable features)
+ 1 layer present: counts
+
 
 ## 3.3 QC
 
@@ -122,7 +135,7 @@ pbmc[["percent.mt"]] <- PercentageFeatureSet(pbmc, pattern = "^MT-")
 VlnPlot(pbmc, features = c("nFeature_RNA", "nCount_RNA", "percent.mt"), ncol = 3)
 ```
 
-<img width="887" height="822" alt="image" src="https://github.com/user-attachments/assets/50496eb9-b66d-4c0c-befe-68cc394ff68e" />
+<img width="1220" height="781" alt="image" src="https://github.com/user-attachments/assets/63546e04-65ee-419a-8840-0ba9f497ab52" />
 
 nFeature_RNA：每個細胞的獨特基因數量。
 
@@ -139,20 +152,30 @@ plot1 <- FeatureScatter(pbmc, feature1 = "nCount_RNA", feature2 = "percent.mt")
 plot2 <- FeatureScatter(pbmc, feature1 = "nCount_RNA", feature2 = "nFeature_RNA")
 plot1 + plot2
 ```
+
+<img width="1220" height="781" alt="image" src="https://github.com/user-attachments/assets/519913fc-2abf-4ba5-9a6d-d9dd2b338248" />
+
 篩選資料，只留下基因數> 200，RNA 分子數量< 2500，粒線體比例少於5%的細胞。
 
 ```
 pbmc <- subset(pbmc, subset = nFeature_RNA > 200 & nFeature_RNA < 2500 & percent.mt < 5)
+
+# 檢查目前剩餘的細胞數量
+ncol(pbmc)
 ```
+
 nFeature_RNA < 2500是為了過濾掉雙細胞或多細胞資料。
 
-原細胞數：1195。
+原細胞數：10608。
 
-篩除基因數> 200細胞時，細胞數：1195。
+篩除基因數> 200細胞時，細胞數：10608。
 
-篩除RNA 分子數量< 2500細胞時，細胞數：167。
+篩除RNA 分子數量< 2500細胞時，細胞數：7425。
 
-篩除粒線體比例少於5%細胞時，細胞數：156。
+篩除粒線體比例少於5%細胞時，細胞數：9579。
+
+三個條件完整篩選完後，細胞數：6523。
+
 
 ## 3.4 Normalization
 
@@ -178,7 +201,7 @@ plot2 <- LabelPoints(plot = plot1, points = top10, repel = TRUE)
 plot2
 ```
 
-<img width="1032" height="891" alt="image" src="https://github.com/user-attachments/assets/e295666c-89cc-47bd-90af-ddf194fd641c" />
+<img width="855" height="781" alt="image" src="https://github.com/user-attachments/assets/b81f92e3-42a9-4a53-a121-9084ba3cddab" />
 
 以均值-方差關係檢視資料，挑出前2000筆差異最大的基因，並挑出前10個做lable。
 
@@ -190,20 +213,10 @@ plot2
 ```
 all.genes <- rownames(pbmc)
 pbmc <- ScaleData(pbmc, features = all.genes)
-pbmc <- RunPCA(pbmc, features = VariableFeatures(object = pbmc), npcs = 20)
+pbmc <- RunPCA(pbmc, features = VariableFeatures(object = pbmc))
 ```
 
-由於QC篩選掉過多細胞，導致只剩下27顆細胞的資料，而PCA要求要50顆細胞以上的資料，所以用npcs = 20縮小限制。
-
-可用以下指令確認資料資訊：
-
-```
-# 1. 檢查目前剩餘的細胞數量
-ncol(pbmc)
-
-# 2. 檢查高變異基因的數量
-length(VariableFeatures(pbmc))
-```
+*此步驟需要至少50顆細胞做計算，若細胞數過低，可用npcs = [int]縮小限制。
 
 檢視第1到第5個主成分中，前5個正與負相關的基因：
 
@@ -211,12 +224,34 @@ length(VariableFeatures(pbmc))
 print(pbmc[["pca"]], dims = 1:5, nfeatures = 5)
 ```
 
+輸出：
+
+```
+PC_ 1 
+Positive:  LYZ, S100A9, FCN1, VCAN, S100A8 
+Negative:  IFITM1, CD3E, LTB, IL32, LDHB 
+PC_ 2 
+Positive:  IFITM1, IL32, HCST, CD3E, CD7 
+Negative:  MS4A1, BANK1, CD79A, HLA-DQA1, LINC00926 
+PC_ 3 
+Positive:  MPIG6B, CAVIN2, GNG11, PF4, TUBB1 
+Negative:  RPS12, VIM, LEF1, RPS18, TCF7 
+PC_ 4 
+Positive:  PRKAR2B, GNG11, CAVIN2, TUBB1, PF4 
+Negative:  NKG7, CST7, GNLY, GZMB, GZMA 
+PC_ 5 
+Positive:  ACTB, GZMK, SLC4A10, SH3BGRL3, RPS12 
+Negative:  FOXP1, MAML2, PRKCA, FHIT, BACH2
+```
+
 檢視第1及第2個主成分的基因貢獻度絕對值：
 
 ```
-VizDimLoadings(pbmc, dims = 1:2, reduction = "pca")
+VizDimLoadings(pbmc, dims = 1:2, reduction = "pca", balanced = TRUE)
 ```
 *補參數balanced = TRUE就可以看正負值。
+
+<img width="888" height="781" alt="image" src="https://github.com/user-attachments/assets/4d2d9130-d006-4a54-a037-0101c88d8c1a" />
 
 將所有細胞繪製在 PCA 二維散點圖：
 
@@ -224,13 +259,22 @@ VizDimLoadings(pbmc, dims = 1:2, reduction = "pca")
 DimPlot(pbmc, reduction = "pca") + NoLegend()
 ```
 
-<img width="1032" height="891" alt="image" src="https://github.com/user-attachments/assets/2c73aa19-c06a-4c02-ad2f-2002ae3a75ec" />
+<img width="888" height="781" alt="image" src="https://github.com/user-attachments/assets/34f4615a-4fe1-43f2-af0d-3e4677465f17" />
 
 檢視第1個主成分的Heatmap：
 
 ```
-DimHeatmap(pbmc, dims = 1, balanced = TRUE)
+DimHeatmap(
+  object = pbmc, dims = 1, balanced = TRUE, 
+  fast = FALSE  # 關鍵：必須關閉快速模式才能用 theme 調整圖示。
+) & theme(
+  # t=上, r=右, b=下, l=左。數值為留白空間。
+  plot.margin = margin(t = 10, r = 10, b = 10, l = 10, unit = "pt")
+)
 ```
+
+<img width="888" height="781" alt="image" src="https://github.com/user-attachments/assets/2317b0a5-a8bd-43a9-be48-bd25e1a6db4d" />
+
 *細胞數量多時，可用cells = 500限制只看前500顆細胞。
 
 *dims = 1可改成dims = 1:15看第1到第15個主成分。
@@ -240,20 +284,222 @@ DimHeatmap(pbmc, dims = 1, balanced = TRUE)
 ```
 ElbowPlot(pbmc)
 ```
+<img width="888" height="781" alt="image" src="https://github.com/user-attachments/assets/e4e2b547-a473-405c-a9bd-753ccc03d542" />
 
 
-## 4.3 將細胞分類
+## 3.7 將細胞分類
+
+使用K-nearest neighbor (KNN)的概念，利用PCA空間將細胞分群：
+
+```
+pbmc <- FindNeighbors(pbmc, dims = 1:10) 
+pbmc <- FindClusters(pbmc, resolution = 0.4)
+```
+此步驟使用前10個PCA空間，以解析度0.4做分析。細胞數量越高，解析度可調越高。
+
+輸出：
+
+```
+Computing nearest neighbor graph
+Computing SNN
+Modularity Optimizer version 1.3.0 by Ludo Waltman and Nees Jan van Eck
+
+Number of nodes: 6523
+Number of edges: 221650
+
+Running Louvain algorithm...
+0%   10   20   30   40   50   60   70   80   90   100%
+[----|----|----|----|----|----|----|----|----|----|
+**************************************************|
+Maximum modularity in 10 random starts: 0.9278
+Number of communities: 11
+Elapsed time: 0 seconds
+
+```
+
+可嘗試測試不同resolution，看Maximum modularity in 10 random starts和Number of communities數值，搭配指令：
+
+```
+pbmc.markers.all <- FindAllMarkers(
+  pbmc,
+  only.pos = TRUE,
+  min.pct = 0.25,
+  logfc.threshold = 0.25
+)
+
+top10 <- pbmc.markers.all %>%
+  group_by(cluster) %>%
+  slice_max(order_by = avg_log2FC, n = 10, with_ties = FALSE) %>%
+  summarise(
+    top10_genes = paste(gene, collapse = ", ")
+  )
+
+top10
+```
+
+查詢分群後的Top 10 biomarkers為何，去判斷分群結果的是否合理。
+
+FindAllMarkers中：
+
+only.pos = FALSE表示正、負 marker 都保留。
+
+min.pct為至少在多少百分比內的細胞有表現。
+
+logfc.threshold為log2 fold change門檻。
+
+接著用avg_log2FC去排序marker genes，列出每個cluster的top 10 biomarkers。
+
+
+## 3.8 取得非線性降維結果（UMAP）
+
+```
+pbmc <- RunUMAP(pbmc, dims = 1:10)
+DimPlot(pbmc, reduction = "umap")
+```
+
+<img width="1233" height="781" alt="image" src="https://github.com/user-attachments/assets/b43647ba-408f-4183-829b-9e27f8af1380" />
+
+可檢視細胞分群結果。從此處開始，identity分為0-10，表示不同分群細胞。
+
+
+## 3.9 分析biomarkers
+
+檢視能區分cluster 5和cluster 0 + cluster 3的biomarkers：
+
+```
+cluster5.markers <- FindMarkers(pbmc, ident.1 = 5, ident.2 = c(0, 3))
+head(cluster5.markers, n = 5)
+```
+
+輸出：
+
+```
+          p_val avg_log2FC pct.1 pct.2 p_val_adj
+MS4A1         0   9.010192 0.990 0.008         0
+CD79A         0   7.714064 0.990 0.016         0
+HLA-DQA1      0   6.575791 0.986 0.037         0
+BANK1         0   7.512621 0.965 0.022         0
+LINC00926     0   7.992750 0.929 0.008         0
+```
+
+找出代表每個cluster的Top 3 biomarkers，依avg_log2FC去排序：
+
+```
+pbmc.markers <- FindAllMarkers(pbmc, only.pos = TRUE)
+marker_table <- pbmc.markers %>%
+  group_by(cluster) %>%
+  filter(avg_log2FC > 1) %>%
+  arrange(desc(avg_log2FC)) %>%
+  slice_head(n = 3) %>%
+  mutate(rank = row_number()) %>%
+  ungroup()
+
+print(marker_table, n = 33)
+```
+
+slice_head(n = 3) %>%表示檢視Top 3 biomarkers。
+
+輸出：
+
+```
+# A tibble: 33 × 8
+       p_val avg_log2FC pct.1 pct.2 p_val_adj cluster gene             rank
+       <dbl>      <dbl> <dbl> <dbl>     <dbl> <fct>   <chr>           <int>
+ 1 2.04e-185      11.3  0.156 0     4.94e-181 0       WLS                 1
+ 2 4.36e-175      11.2  0.148 0     1.05e-170 0       APOBEC3A            2
+ 3 1.16e-166      11.1  0.141 0     2.81e-162 0       IL1RN               3
+ 4 1.53e- 10       3.26 0.014 0.001 3.71e-  6 1       LINC02752           1
+ 5 1.10e-  8       2.76 0.015 0.002 2.66e-  4 1       ENSG00000225689     2
+ 6 3.93e- 23       2.67 0.047 0.008 9.50e- 19 1       ENSG00000286020     3
+ 7 5.18e-  5       2.45 0.01  0.002 1   e+  0 2       STOX1               1
+ 8 4.72e-  3       2.32 0.015 0.006 1   e+  0 2       TRBV5-5             2
+ 9 1.43e-  8       2.25 0.022 0.005 3.46e-  4 2       KRT72               3
+10 1.82e-201       6.32 0.18  0.003 4.41e-197 3       CCR4                1
+11 5.06e-218       5.69 0.2   0.004 1.22e-213 3       IATPR               2
+12 7.69e- 45       5.41 0.042 0.001 1.86e- 40 3       AIRE                3
+13 6.06e- 54       6.20 0.046 0.001 1.47e- 49 4       PRDM5               1
+14 1.57e-161       5.81 0.148 0.003 3.80e-157 4       SFRP5               2
+15 0               5.59 0.286 0.004 0         4       PTPRK-AS1           3
+16 2.95e- 83      14.2  0.062 0     7.13e- 79 5       IGHV1-2             1
+17 5.92e- 47      13.7  0.035 0     1.43e- 42 5       IGKV1-8             2
+18 1.82e- 17      13.2  0.012 0     4.39e- 13 5       IGKV1-27            3
+19 0              12.3  0.237 0     0         6       ENSG00000289193     1
+20 0              11.0  0.75  0.001 0         6       SH2D1B              2
+21 1.12e-143      10.8  0.104 0     2.70e-139 6       LIM2                3
+22 3.64e- 26       8.16 0.018 0     8.81e- 22 7       LINC03057           1
+23 2.51e- 16       7.33 0.011 0     6.07e- 12 7       YWHAEP7             2
+24 2.51e- 16       7.27 0.011 0     6.07e- 12 7       PROKR2              3
+25 0               8.97 0.247 0.001 0         8       IL23R               1
+26 0               8.85 0.758 0.003 0         8       SLC4A10             2
+27 1.68e-287       8.84 0.22  0     4.06e-283 8       ENSG00000228033     3
+28 3.42e- 43       9.85 0.029 0     8.28e- 39 9       TRAJ55              1
+29 2.01e- 22       9.68 0.015 0     4.85e- 18 9       ENSG00000288845     2
+30 3.42e- 43       9.25 0.029 0     8.28e- 39 9       ENSG00000259797     3
+31 0              15.8  0.737 0     0         10      ENSG00000236304     1
+32 0              15.2  0.605 0     0         10      LY6G6F              2
+33 0              14.8  0.842 0     0         10      DDX11L16.1          3
+
+```
+
+各別檢視基因在各clusters的表現：
+
+```
+VlnPlot(pbmc, features = c("MS4A1", "GNLY", "CD3E"), layer = "data", log = TRUE)
+```
+
+layer = "counts"表示使用原始counts，layer = "data"表示使用normalization 後的資料，log = TRUE表示圖示用log轉換。
+
+<img width="1233" height="781" alt="image" src="https://github.com/user-attachments/assets/3375222b-be44-40f5-9594-1661de0c63ec" />
+
+```
+FeaturePlot(pbmc, features = c("MS4A1", "GNLY", "CD3E", "CD14", "FCER1A", "FCGR3A", "LYZ", "PPBP",
+    "CD8A"))
+```
+
+<img width="1233" height="781" alt="image" src="https://github.com/user-attachments/assets/868fbf9f-2c5e-406a-9796-fcb52176ab12" />
+
+檢視Top 3 biomarkers在各cluster中細胞內的表現量：
+
+```
+pbmc.markers %>%
+    group_by(cluster) %>%
+    dplyr::filter(avg_log2FC > 1) %>%
+    slice_head(n = 3) %>%
+    ungroup() -> top3
+
+Idents(pbmc) <- "seurat_clusters"
+cells_use <- unlist(
+  lapply(
+    levels(Idents(pbmc)),
+    function(x) {
+      cells <- WhichCells(pbmc, idents = x)
+      sample(cells, size = min(100, length(cells)))
+    }
+  )
+)
+DoHeatmap(
+  pbmc,
+  features = top3$gene,
+  cells = cells_use,
+  group.by = "seurat_clusters"
+) 
+```
+
+<img width="1233" height="924" alt="image" src="https://github.com/user-attachments/assets/2a66222e-ebaf-48d9-ba09-3e3aba499243" />
+
+sample(cells, size = min(100, length(cells)))表示每cluster抽100顆細胞當代表。
+
 
 
 ***
 參考資料：
-Cell Ranger官網教學：
-
-[Running Cell Ranger count](https://www.10xgenomics.com/support/software/cell-ranger/latest/tutorials/cr-tutorial-ct?utm_source=chatgpt.com)
+Cell Ranger官網教學：[Running Cell Ranger count](https://www.10xgenomics.com/support/software/cell-ranger/latest/tutorials/cr-tutorial-ct?utm_source=chatgpt.com)
 
 *版本有更新，所以參數需修正。
 
 
-Seurat v5官網教學：
+Seurat v5官網教學：[Seurat - Guided Clustering Tutorial](https://satijalab.org/seurat/articles/pbmc3k_tutorial)
 
-[Seurat - Guided Clustering Tutorial](https://satijalab.org/seurat/articles/pbmc3k_tutorial)
+*搭配其他指令協助優化輸出。
+
+*版本有更新，所以參數需修正。
