@@ -123,7 +123,7 @@ An object of class Seurat
 24172 features across 10608 samples within 1 assay 
 Active assay: RNA (24172 features, 0 variable features)
  1 layer present: counts
-
+```
 
 ## 3.3 QC
 
