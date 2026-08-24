@@ -595,8 +595,6 @@ cluster_ids
 建立各cluster的細胞分類註解，並在圖示上顯示：
 
 ```
-Idents(pbmc) <- "seurat_clusters"
-
 pbmc$cell_type <- cluster_ids$annotation[
   match(pbmc$seurat_clusters, cluster_ids$cluster)
 ]
@@ -621,6 +619,164 @@ DimPlot(
 ```
 
 <img width="1546" height="737" alt="image" src="https://github.com/user-attachments/assets/7cfb55f3-67c3-48ac-993d-ac86431fb8f4" />
+
+可以看到cluster 1和2屬於同細胞，而cluster 7含兩類細胞。
+
+檢視cluster 1和2的前3代表biomaker：
+
+```
+markers_1 <- FindMarkers(
+  pbmc,
+  ident.1 = "1",
+  only.pos = TRUE,
+  min.pct = 0.25,
+  logfc.threshold = 0.25
+) %>%
+  tibble::rownames_to_column("gene") %>%
+  arrange(desc(avg_log2FC))
+
+markers_2 <- FindMarkers(
+  pbmc,
+  ident.1 = "2",
+  only.pos = TRUE,
+  min.pct = 0.25,
+  logfc.threshold = 0.25
+) %>%
+  tibble::rownames_to_column("gene") %>%
+  arrange(desc(avg_log2FC))
+
+head(markers_1, 3)
+head(markers_2, 3)
+```
+
+取其基因名畫圖：
+
+```
+VlnPlot(
+  pbmc,
+  features = c("ADTRP", "LEF1-AS1", "NOG", "CD40LG", "C20orf204", "EPHX2"),
+  idents = c("1", "2")
+)
+```
+
+<img width="1029" height="797" alt="image" src="https://github.com/user-attachments/assets/73544ab2-3fe5-45d4-b946-c487787b1017" />
+
+顯示其差異確實不大。
+
+若要把cluster 7拆開，只改`FindClusters(pbmc, resolution = 0.4)`的`resolution`是做不到的，要針對cluster 7單獨拆：
+
+```
+cells_7 <- WhichCells(
+  pbmc,
+  idents = "7"
+)
+
+pbmc_7 <- subset(
+  pbmc,
+  cells = cells_7
+)
+
+pbmc_7 <- NormalizeData(pbmc_7)
+
+pbmc_7 <- FindVariableFeatures(
+  pbmc_7,
+  nfeatures = 2000
+)
+
+pbmc_7 <- ScaleData(pbmc_7)
+
+pbmc_7 <- RunPCA(
+  pbmc_7
+)
+
+pbmc_7 <- FindNeighbors(
+  pbmc_7,
+  dims = 1:10
+)
+
+pbmc_7 <- FindClusters(
+  pbmc_7,
+  resolution = 0.4
+)
+```
+
+檢查拆分後細胞分類：
+
+```
+cell_types_7 <- cell_types[
+  match(colnames(pbmc_7), cell_types$barcode),
+]
+
+pbmc_7$fine_cell_type <- cell_types_7$fine_cell_type
+
+cluster_summary <- as.data.frame(
+  table(
+    cluster = pbmc_7$seurat_clusters,
+    cell_type = pbmc_7$fine_cell_type
+  )
+) %>%
+  group_by(cluster) %>%
+  mutate(
+    percentage = Freq / sum(Freq) * 100
+  ) %>%
+  arrange(cluster, desc(percentage)) %>%
+  mutate(rank = row_number()) %>%
+  ungroup()
+cluster_ids <- cluster_summary %>%
+  group_by(cluster) %>%
+  summarise(
+    annotation = if (percentage[1] >= 70) {
+      paste0(
+        cell_type[1],
+        " (", round(percentage[1], 1), "%)"
+      )
+    } else {
+      paste0(
+        cell_type[1],
+        " (", round(percentage[1], 1), "%) / ",
+        cell_type[2],
+        " (", round(percentage[2], 1), "%)"
+      )
+    }
+  )
+cluster_ids
+```
+
+輸出為：
+
+```
+1 0       Naive CD8 T cell (55.8%) / GZMK CD8 T cell (18.2%)
+2 1       GZMK CD8 T cell (68.8%) / GZMB CD8 T cell (20.8%) 
+```
+
+顯示拆分有效，如此便可重新畫圖：
+
+```
+for (i in levels(pbmc_7$seurat_clusters)) {
+  
+  cells <- colnames(pbmc_7)[pbmc_7$seurat_clusters == i]
+  
+  az_type <- cell_types$fine_cell_type[
+    match(cells, cell_types$barcode)
+  ]
+  
+  main_type <- names(which.max(table(az_type)))
+  
+  pbmc$cell_type_label[cells] <-
+    paste0("7-", i, ": ", main_type)
+}
+
+DimPlot(
+  pbmc,
+  group.by = "cell_type_label",
+  label = TRUE,
+  repel = TRUE
+) + NoLegend()
+
+```
+
+<img width="1538" height="880" alt="image" src="https://github.com/user-attachments/assets/fab1ad36-41e6-453d-b43d-80f249a46bfd" />
+
 
 ***
 參考資料：
