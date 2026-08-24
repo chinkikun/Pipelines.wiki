@@ -490,6 +490,137 @@ DoHeatmap(
 sample(cells, size = min(100, length(cells)))表示每cluster抽100顆細胞當代表。
 
 
+## 3.10 將細胞分類併入clusters分析
+
+讀取Cell Ranger的細胞分類結果：
+
+```
+cell_types <- read.csv(
+  "cell_types/Azimuth/cell_types.csv",
+  stringsAsFactors = FALSE
+)
+
+#檢視讀取表格
+head(cell_types)
+
+#檢視barcode是否能和pbmc資料對上
+sum(colnames(pbmc) %in% cell_types$barcode)
+```
+
+將細胞分類表格中的barcode對應到pbmc資料中，取得每個細胞的細胞分類結果：
+
+```
+cell_types_pbmc <- cell_types[
+  match(colnames(pbmc), cell_types$barcode),
+]
+
+pbmc$fine_cell_type <- cell_types_pbmc$fine_cell_type
+
+#檢視各細胞分類有多少顆細胞
+table(pbmc$fine_cell_type)
+
+#檢視每個cluster內各細胞分類的細胞數
+cluster_annotation <- table(
+  pbmc$seurat_clusters,
+  pbmc$fine_cell_type
+)
+
+cluster_annotation
+
+#檢視每個cluster內佔比最大的細胞分類
+cluster_majority <- apply(
+  cluster_annotation,
+  1,
+  function(x) names(which.max(x))
+)
+
+cluster_max_count <- apply(
+  cluster_annotation,
+  1,
+  max
+)
+
+cluster_total <- rowSums(cluster_annotation)
+
+cluster_majority_pct <- cluster_max_count / cluster_total * 100
+
+cluster_summary <- data.frame(
+  cluster = rownames(cluster_annotation),
+  cell_type = cluster_majority,
+  count = cluster_max_count,
+  percentage = cluster_majority_pct
+)
+
+cluster_summary
+```
+
+由於有些cluster的代表細胞分類佔比低於70％，所以針對此類cluster，標出第一第二細胞分類做代表：
+
+```
+cluster_summary <- as.data.frame(
+  table(
+    cluster = pbmc$seurat_clusters,
+    cell_type = pbmc$fine_cell_type
+  )
+) %>%
+  group_by(cluster) %>%
+  mutate(
+    percentage = Freq / sum(Freq) * 100
+  ) %>%
+  arrange(cluster, desc(percentage)) %>%
+  mutate(rank = row_number()) %>%
+  ungroup()
+cluster_ids <- cluster_summary %>%
+  group_by(cluster) %>%
+  summarise(
+    annotation = if (percentage[1] >= 70) {
+      paste0(
+        cell_type[1],
+        " (", round(percentage[1], 1), "%)"
+      )
+    } else {
+      paste0(
+        cell_type[1],
+        " (", round(percentage[1], 1), "%) / ",
+        cell_type[2],
+        " (", round(percentage[2], 1), "%)"
+      )
+    }
+  )
+cluster_ids
+```
+
+可以改if (percentage[1] >= 70)調整70％的設定。
+
+建立各cluster的細胞分類註解，並在圖示上顯示：
+
+```
+Idents(pbmc) <- "seurat_clusters"
+
+pbmc$cell_type <- cluster_ids$annotation[
+  match(pbmc$seurat_clusters, cluster_ids$cluster)
+]
+
+pbmc$cell_type_label <- paste0(
+  pbmc$seurat_clusters,
+  ": ",
+  gsub(
+    "\\s*\\([0-9]+\\.?[0-9]*%\\)",
+    "",
+    pbmc$cell_type
+  )
+)
+
+DimPlot(
+  pbmc,
+  group.by = "cell_type_label",
+  reduction = "umap",
+  label = TRUE,
+  pt.size = 0.5
+) + NoLegend()
+```
+
+<img width="1546" height="737" alt="image" src="https://github.com/user-attachments/assets/7cfb55f3-67c3-48ac-993d-ac86431fb8f4" />
 
 ***
 參考資料：
