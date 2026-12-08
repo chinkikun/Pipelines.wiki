@@ -1,4 +1,6 @@
-# 1. 安裝
+# 1. 建立環境
+
+## 1.1. 安裝OpenMM
 
 OpenMM可以用Conda或pip安裝。安裝時有分基礎版和CUDA版，而CUDA有多個版本，依操作電腦的CUDA驅動版本決定要裝哪個。
 
@@ -29,13 +31,24 @@ pip install openmm[hip7]
 依驅動版本決定是否要安裝hip6。
 
 
+## 1.2. 安裝PDBFixer
+
+由於蛋白質結構檔有時會有缺失，影響模擬運算，所以要裝PDBFixer補足結構。
+
+安裝指令：
+```
+pip install pdbfixer
+```
+
+
 # 2. 建立蛋白質模擬檔
 
-## 3.1. 下載蛋白質結構
+## 2.1. 使用PDBFixer修復蛋白質結構
 
+先到PDB下載7GAG.cif。
 
+程式及註解：
 
-模擬檔：
 ```
 
 ```
