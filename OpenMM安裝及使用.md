@@ -50,5 +50,31 @@ pip install pdbfixer
 程式及註解：
 
 ```
+#載入PDBFixer。
+from pdbfixer import PDBFixer
 
+#載入OpenMM。
+from openmm.app import PDBxFile
+
+#載入PDB的mmCIF檔案。
+fixer = PDBFixer(filename='7GAG.cif')
+
+#找出缺失的結構資料。
+fixer.findMissingResidues()
+
+#找出非標準化胺基酸，並用標準化胺基酸取代。
+fixer.findNonstandardResidues()
+fixer.replaceNonstandardResidues()
+
+#移除異質分子
+fixer.removeHeterogens(True)
+
+#找出並補充缺失原子。
+fixer.findMissingAtoms()
+fixer.addMissingAtoms()
+
+#輸出修復好的的mmCIF檔案。
+PDBxFile.writeFile(fixer.topology, fixer.positions, open('7GAG_S1.cif', 'w'))
 ```
+
+## 2.2. 使用OpenMM內建的Modeller加入人體體液環境
