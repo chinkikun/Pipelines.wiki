@@ -118,11 +118,89 @@ PDBxFile.writeFile(modeller.topology, modeller.positions, open('7GAG_waterBox.ci
 from openmm.app import *
 from openmm import *
 from openmm.unit import *
-from sys import stdout
 
 #載入PDB的mmCIF檔案。
 pdb = PDBFixer(filename='7GAG_waterBox.cif')
 
 #載入charmm36m力場和TIP3P水模式。
 forcefield = ForceField('charmm36_2024.xml', 'charmm36_2024/water.xml')
+
+#利用設定的forcefield和載入的蛋白質，以PME(particle mesh Ewald)算長程靜電交互作用，交互作用設定1.2nm的截斷距離，並從1nm開始套用Potential-switch，且對所有包含氫原子的鍵結長度進行約束。
+system = forcefield.createSystem(modeller.topology, nonbondedMethod=PME, nonbondedCutoff=1.2*nanometer, switchDistance=1*nanometer, constraints=HBonds)
+
+#利用Nosé-Hoover Integrator，在310K，摩擦係數（1 ps⁻¹）以及步長（1 fs）的條件下模擬。
+integrator = NoseHooverIntegrator(310*kelvin, 1/picosecond, 1*femtosecond)
+
+#CUDA進行模擬。
+platform = Platform.getPlatform('CUDA')
+
+#利用設定的system和integrator對輸入蛋白質在CUDA下進行模擬，結果放到simulation。
+simulation = Simulation(modeller.topology, system, integrator, platform)
+
+#設定初始原子位置。
+simulation.context.setPositions(modeller.positions)
+
+#執行局部能量最小化，最多跑100,000步後停止。
+simulation.minimizeEnergy(maxIterations=100000)
+
+#輸出能量最小化結果到'7GAG_minimize.cif'
+state = simulation.context.getState(getPositions=True, getEnergy=True)
+PDBxFile.writeFile(simulation.topology, state.getPositions(), open('7GAG_minimize.cif', 'w'))
 ```
+
+
+## 3.2. NVT+NPT模擬
+
+於上述程式下接程式及註解：
+
+```
+#NVT平衡1ns
+#將結果輸出到'7GAG_Equilibration.dcd'，每經過1000個時間步長（time steps）就寫入一次結構。
+simulation.reporters.append(DCDReporter('7GAG_Equilibration.dcd', 1000))
+
+#每經過1000個時間步長就印出目前的步數、系統的位能（potential energy）以及溫度。
+simulation.reporters.append(StateDataReporter('7GAG_Equilibration_Report.txt', 1000, step=True, potentialEnergy=True, temperature=True))
+
+#進行1ns的NVT擬
+simulation.step(1000000)
+
+#轉NPT平衡1ns
+#增加壓力設定
+system.addForce(MonteCarloBarostat(1*bar, 310*kelvin))
+
+#保留座標和速度
+simulation.context.reinitialize(preserveState=True)            
+
+#進行1ns的NPT模擬
+simulation.step(1000000)
+
+#輸出平衡結果到'7GAG_Equilibration.cif'
+state = simulation.context.getState(getPositions=True, getEnergy=True)
+PDBxFile.writeFile(simulation.topology, state.getPositions(), open('7GAG_Equilibration.cif', 'w'))
+```
+
+
+## 3.3.產出模擬結果
+
+於上述程式下接程式及註解：
+
+```
+#進行200ns的模擬產出
+#改成一步2fs
+integrator.setStepSize(2*femtosecond)
+
+#清除報告
+simulation.reporters.clear() 
+
+#產出模擬輸出
+simulation.reporters.append(DCDReporter('7GAG_Production.dcd', 50000))
+simulation.reporters.append(StateDataReporter('7GAG_Production_Report.txt', 50000, step=True, potentialEnergy=True, temperature=True))
+simulation.step(100000000)
+```
+
+
+***
+上述設定參考以下資料：
+[OpenMM設定](https://docs.openmm.org/latest/userguide/index.html)
+[PDBFixer設定](https://htmlpreview.github.io/?https://github.com/openmm/pdbfixer/blob/master/Manual.html)
+[MD人體體液環境參數參考文獻](https://pmc.ncbi.nlm.nih.gov/articles/PMC11590544/#Sec2)
