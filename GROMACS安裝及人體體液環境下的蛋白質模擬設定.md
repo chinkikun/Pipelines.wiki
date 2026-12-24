@@ -35,5 +35,10 @@ source /usr/local/gromacs/bin/GMXRC
 
 # 
 
+
+***
+
+上述設定參考以下資料：
+
 [GROMACS官方安裝教學](https://manual.gromacs.org/documentation/current/install-guide/index.html)
 
